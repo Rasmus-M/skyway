@@ -1,0 +1,1926 @@
+*********************************************************************
+* 
+* Skyway
+* 
+* For the TI-99/4A home computer
+* 
+* March 2017
+* 
+* Rasmus Moustgaard <rasmus.moustgaard@gmail.com>
+* 
+*********************************************************************
+
+       def  start
+
+**
+* Misc memory addresses
+vdprd:
+       equ  >8800                              ; VDP read data
+vdpsta:
+       equ  >8802                              ; VDP status
+vdpwd:
+       equ  >8c00                              ; VDP write data
+vdpwa:
+       equ  >8c02                              ; VDP set read/write address
+sound:
+       equ  >8400
+
+**
+* VDP Memory Map
+ptrntb:
+       equ  >0000                              ; Pattern table base
+sprptb:
+       equ  >0800                              ; Sprite pattern table
+nametb:
+       equ  >1000                              ; Name table base
+spratb:
+       equ  >1300                              ; Sprite attribute table base
+colrtb:
+       equ  >1400                              ; Color table base
+
+**
+* Constants
+width:
+       equ  8                                  ; Map width
+height:
+       equ  176                                ; Map height
+frstct:
+       equ  colrtb/>40                         ; First color table number
+lastct:
+       equ  frstct+height-1                    ; Last color table number
+nrows:
+       equ  10                                 ; Row buffer size
+nsprt:
+       equ  16                                 ; Number of visible sprites
+nsprpt:
+       equ  20                                 ; Number of sprite patterns
+x0:
+       equ  >78                                ; Base x position
+y0:
+       equ  >60                                ; Base y position
+chspc:
+       equ  192                                ; Space character
+chzero:
+       equ  208                                ; Zero character
+coltab:
+       equ  >2000                              ; Color tables buffer
+map:
+       equ  >3800                              ; Unpacked map
+diefrm:
+       equ  128                                ; Number of frames after dying
+lvlfrm:
+       equ  116                                ; Number of frames after reaching next level
+
+trkstp:
+       equ  0                                  ; Track stopped
+trkslw:
+       equ  1                                  ; Track slow
+trknrm:
+       equ  2                                  ; Track normal
+trkfst:
+       equ  3                                  ; Track fast
+
+**
+* Scratch pad
+wrksp:
+       equ  >8300                              ; Workspace
+r0lb:
+       equ  wrksp+1                            ; R0 low byte reqd for VDP routines
+r1lb:
+       equ  wrksp+3
+r2lb:
+       equ  wrksp+5
+r3lb:
+       equ  wrksp+7
+plyrws:
+       equ  >8320                              ; Sound player workspace
+stack:
+       equ  >8340                              ; Stack
+tick:
+       equ  stack+16                           ; Frame counter (counts up)
+timer:
+       equ  tick+2                             ; Effect timer (counts down)
+randno:
+       equ  timer+2                            ; Pseudo random number
+toprow:
+       equ  randno+2                           ; Top row
+botrow:
+       equ  toprow+2                           ; Bottom row
+nxtrow:
+       equ  botrow+2                           ; Next available row
+nxtctb:
+       equ  nxtrow+2                           ; Next color table
+xpos:
+       equ  nxtctb+2                           ; X position, 4 - 236, FP 8.8, 0 at leftmost square
+ypos:
+       equ  xpos+2                             ; Y position, 0 - ~112, FP 8.8, 0 at surface
+xvel:
+       equ  ypos+2                             ; X velocity
+yvel:
+       equ  xvel+2                             ; Y velocity
+yacc:
+       equ  yvel+2                             ; Y acceleration
+jump:
+       equ  yacc+2                             ; Jump flag
+freeze:
+       equ  jump+2                             ; No move flag (set when falling onto track and when rising)
+died:
+       equ  freeze+2                           ; Died flag
+score:
+       equ  died+2                             ; Score
+lives:
+       equ  score+2                            ; Lives
+level:
+       equ  lives+2                            ; Level
+trkvel:
+       equ  level+2                            ; Track row initial velocity, FP 8.8
+trkacc:
+       equ  trkvel+2                           ; Track row acceleration, FP 8.8
+trkmov:
+       equ  trkacc+2                           ; Flag that determines if the track is moving at all
+trkspd:
+       equ  trkmov+2                           ; Track speed 0-3
+lvlovr:
+       equ  trkspd+2                           ; Next level reached flag
+mact:
+       equ  lvlovr+2                           ; Mob active
+mxpos:
+       equ  mact+2                             ; Mob x position
+mypos:
+       equ  mxpos+2                            ; Mob y position
+mxvel:
+       equ  mypos+2                            ; Mob x velocity
+myvel:
+       equ  mxvel+2                            ; Mob y velocity
+mxacc:
+       equ  myvel+2                            ; Mob x acceleration
+myacc:
+       equ  mxacc+2                            ; Mob y acceleration
+bonus:
+       equ  myacc+2                            ; Bonus for completing level
+tilex:
+       equ  bonus+2                            ; Current tile x position
+tiley:
+       equ  tilex+2                            ; Current tile y position
+
+********************************************************************************
+* 
+* Main program
+* 
+       aorg >a000
+start:
+       limi 0                                  ; Disable interrupts
+       lwpi wrksp                              ; Setup workspace in PAD
+       li   r10,stack                          ; Stack pointer
+       bl   @f18adt                            ; Detect F18A and set 4 sprites per line
+       bl   @gmode                             ; Set graphics mode
+       bl   @inigfx                            ; Initialize graphics
+**
+* New game
+rstart:
+       bl   @wtgame                            ; Wait for new game
+       bl   @newgme                            ; New game
+rlevel:
+       bl   @blank                             ; Blank color table
+       bl   @newlvl                            ; New level
+       bl   @upckmp                            ; Unpack map
+       bl   @bldctb                            ; Build color tables
+       bl   @initrk                            ; Initialize track
+       bl   @initmu                            ; Initialize music
+       clr  @tick                              ; Frame counter
+**
+* Main loop
+loop:
+       bl   @vsync                             ; Wait for vertical refresh
+       bl   @sprite                            ; Display sprites
+       bl   @track                             ; Display track
+       bl   @timefx                            ; Time effect (fast, slow, ...)
+       abs  @died                              ; check if died
+       jne  isdead                             ; Following action are not performed when you have died
+* Not died
+       bl   @joyst                             ; Read joystick
+       bl   @move                              ; Move ball
+       bl   @coll                              ; Tile collisions
+       bl   @mcoll                             ; Mob collision
+       bl   @mmove                             ; Mob move
+isdead:
+       bl   @playmu                            ; Play music
+       bl   @ckquit                            ; Check for quit
+       inc  @tick
+       abs  @lvlovr                            ; Check if level is over
+       jne  isnxtl
+       abs  @died                              ; Check if died
+       jeq  loop                               ; No - loop
+**
+* Dying
+       mov  @tick,r0
+       ci   r0,diefrm                          ; Number of frames before you're finally dead
+       jlt  loop
+* Dead
+       bl   @mutemu                            ; Mute music
+       dec  @lives                             ; Lose life
+       bl   @dlives                            ; Display lives
+       mov  @lives,r0                          ; Check for lives left
+       jeq  rstart                             ; No - restart game
+       jmp  rlevel                             ; Yes - restart level
+**
+* Prepare for next level
+isnxtl:
+       mov  @tick,r0                           ; Check if we have reached n frames
+       ci   r0,lvlfrm                          ; after initiating the level end sequence
+       jle  isnxt1                             ; No - skip on
+* Start of end level sequence
+       li   r1,3000                            ; Max bonus
+       s    r0,r1                              ; Minus tick
+       jgt  isnxt2
+       clr  r1                                 ; Nothing left
+isnxt2:
+       mov  r1,@bonus
+       clr  @tick                              ; Reset tick
+       seto @freeze
+       seto @jump                              ; Set jump flag
+       clr  @xvel
+       li   r0,>0100
+       mov  r0,@yvel
+       clr  @yacc
+       jmp  loop
+* Middle of end level sequence
+isnxt1:
+       mov  @bonus,r0
+       jeq  isnxt3
+       dec  @bonus
+       inc  @score
+       bl   @dscore
+* Check for end of end sequence
+isnxt3:
+       mov  @tick,r0
+       ci   r0,lvlfrm
+       jl   loop                               ; No - loop
+* Next level
+       a    @bonus,@score
+       bl   @dscore
+       bl   @mutemu
+       inc  @level
+       bl   @dlevel
+       jmp  rlevel
+
+*********************************************************************
+* 
+* Wait for vertical retrace (CRU)
+* 
+vsync:
+       movb @vdpsta,r0
+       clr  r12
+vsync1:
+       tb   2                                  ; Test CRU bit for VDP interrupt
+       jeq  vsync1
+       movb @vdpsta,r0
+       b    *r11
+* // VSYNC
+
+***************************************************************************
+* 
+* Display sprites
+* 
+sprite:
+       mov  r11,*r10+                          ; Push return address onto the stack
+* Position
+       mov  @ypos,r0
+       ci   r0,>7100
+       jh   sprit5
+       li   r1,y0*256
+       s    r0,r1
+       mov  @xpos,r2
+* Animation
+       clr  r3
+       abs  @died
+       jeq  sprit1
+       mov  @tick,r3
+       ci   r3,>0030
+       jlt  sprit2
+       li   r3,>5000
+       jmp  sprit1
+sprit2:
+       andi r3,>00f8
+       swpb r3
+* Color
+sprit1:
+       li   r4,>0f00
+* Write to VDP
+       li   r0,spratb+16
+       bl   @vwad
+       li   r0,vdpwd
+* Ball
+       movb r1,*r0
+       movb r2,*r0
+       movb r3,*r0
+       movb r4,*r0
+       ai   r3,>0400
+       li   r4,>0e00
+       movb r1,*r0
+       movb r2,*r0
+       movb r3,*r0
+       movb r4,*r0
+* Shadow
+       mov  @ypos,r5
+       srl  r5,3
+       s    r5,r1
+       ai   r1,->0200
+       a    @ypos,r2
+       ai   r2,>0400
+       li   r4,>0100
+       movb r1,*r0
+       movb r2,*r0
+       movb r3,*r0
+       movb r4,*r0
+* Mob
+       abs  @mact
+       jeq  sprit3
+       movb @mypos,r1
+       movb @mxpos,r2
+       mov  r1,r3
+       ai   r3,>1000
+       andi r3,>6000
+       srl  r3,3
+       ai   r3,>3000
+       mov  @tick,r4
+       andi r4,3
+       movb @mcolrs(r4),r4
+       jmp  sprit4
+sprit3:
+       li   r1,>c000
+sprit4:
+       movb r1,*r0
+       movb r2,*r0
+       movb r3,*r0
+       movb r4,*r0
+* Return
+sprit5:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+mcolrs:
+       byte >06,>08,>0a,>0b                    ; Mob colors
+* // SPRITE
+
+*********************************************************************************
+* 
+* Display track
+* 
+track:
+       mov  r11,*r10+                          ; Push return address onto the stack
+* Constants
+       li   r13,>8300                          ; For setting VDP register 3
+       li   r14,vdpwa
+       li   r15,vdpwd
+* Check if a new row should be added
+       mov  @toprow,r3                         ; Get row displayed at the top of the screen
+       jeq  track0                             ; No row yet - add one
+       mov  @rowy(r3),r0                       ; Get Y position
+       ci   r0,>0800                           ; Check if it has moved 8 pixel
+       jl   track3                             ; No - skip ahead
+* Add a new row
+track0:
+       mov  @nxtrow,r3                         ; Get next available row
+       li   r0,>0000                           ; Start Y position
+       mov  r0,@rowy(r3)                       ; Set Y position
+       mov  @trkvel,@rowvy(r3)                 ; Set start velocity
+       mov  @nxtctb,r0                         ; Next color table number
+       mov  r0,@rowclr(r3)                     ; Set color table number
+* Update 'next color table' pointer
+       dec  r0                                 ; Finde previous color table
+       ci   r0,frstct                          ; Check for first table
+       jhe  track1                             ; Skip ahead if not first
+       li   r0,lastct                          ; Move back to last color table
+       seto @lvlovr                            ; Set next level flag
+track1:
+       mov  r0,@nxtctb                         ; Save next color table
+       mov  r3,@toprow                         ; New row is the top row
+* Update 'next available row' pointer
+       ai   r3,-rowsiz                         ; Add rows in reverse order
+       ci   r3,rowdat                          ; Check for start of buffer
+       jhe  track2                             ; Skip ahead if not first
+       li   r3,rowend-rowsiz                   ; Wrap to last row
+track2:
+       mov  r3,@nxtrow                         ; Save next available row
+* Draw loop
+track3:
+       mov  @toprow,r3                         ; Pointer to row structure
+* Set color table
+track4:
+       movb @rowclr+1(r3),*r14                 ; Write value to VDPWA
+       movb r13,*r14                           ; Write register number to VDPWA
+* Check for out of screen
+       mov  *r3,r1                             ; Get bottom Y for row
+       ci   r1,>8000                           ; Compare with bottom screen value
+       jhe  track5                             ; Finish if out of screen
+* Set 5th sprite position
+       li   r0,>4000 | (nsprt*4+spratb)
+       movb @r0lb,*r14                         ; Send low byte of VDP RAM write address
+       movb r0,*r14                            ; Send high byte of VDP RAM write address
+       ai   r1,->0200                          ; Y
+       li   r2,5                               ; Number of sprites to set
+track7:
+       movb r1,*r15                            ; Y
+       seto *r15                               ; X
+       clr  *r15                               ; Pattern
+       clr  *r15                               ; Color
+       dec  r2                                 ; Count down
+       jne  track7                             ; Sprite loop
+       movb @vdpsta,r0                         ; Clear the flag now that the sprites have been moved
+* Wait 5th sprite flag
+track6:
+       movb @vdpsta,r0                         ; Read status
+       andi r0,>4000                           ; Isolate 5th sprite flag
+       jeq  track6                             ; Loop if not set
+* Move split point
+       abs  @trkmov
+       jeq  track8
+       a    @trkacc,@rowvy(r3)                 ; Add acceleration to velocity
+       a    @rowvy(r3),*r3                     ; Add velocity to position
+* Next row
+track8:
+       ai   r3,rowsiz                          ; Move to next row in buffer
+       ci   r3,rowend                          ; Check for end of buffer
+       jl   track4                             ; End not reached - loop
+       li   r3,rowdat                          ; Move to first row
+       jmp  track4                             ; Loop
+* Out of screen
+track5:
+       mov  r3,@botrow                         ; Record bottom row
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // TRACK
+
+***************************************************************************
+* 
+* Time effect
+* 
+timefx:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @timer,r0
+       jeq  timef1
+       dec  @timer
+       jne  timef1
+       bl   @setnrm
+* Return
+timef1:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // TIMEFX
+
+***************************************************************************
+* 
+* Read joystick
+* 
+joyst:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       abs  @freeze
+       jne  joyst6
+* Read joystick using CRU
+       li   r12,>0024                          ; CRU address of the column decoder
+       li   r0,>0600                           ; Column 6, i.e joystick #1
+       ldcr r0,3                               ; Select it
+       li   r12,>0006                          ; Base CRU address for joystick 1
+* Fire button
+       abs  @jump                              ; Check is already jumping jump
+       jne  joyst3                             ; If yes then skip to down/up
+       tb   0
+       jeq  joyst1
+       seto @jump                              ; Set jump flag
+       li   r0,>0400
+       mov  r0,@yvel
+       li   r0,->0030
+       mov  r0,@yacc
+       jmp  joyst3
+* Init direction variable
+joyst1:
+       clr  @xvel
+* Left
+       tb   1
+       jeq  joyst2
+       li   r0,->0180
+       mov  r0,@xvel
+       jmp  joyst3
+* Right
+joyst2:
+       tb   2
+       jeq  joyst3
+       li   r0,>0180
+       mov  r0,@xvel
+* Down
+joyst3:
+       tb   3
+       jeq  joyst4
+* BL   @SETSLW
+       jmp  joyst6
+* Up
+joyst4:
+       tb   4
+       jeq  joyst5
+* BL   @SETFST
+       jmp  joyst6
+* Not up or down
+joyst5:
+       equ  $
+* BL   @SETNRM
+* Return
+joyst6:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // JOYST
+
+***************************************************************************
+* 
+* Move ball
+* 
+move:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @xpos,r0
+       a    @xvel,r0
+       ci   r0,>0400
+       jl   move1
+       ci   r0,>ea00
+       jh   move1
+       jmp  move2
+move1:
+       abs  @jump
+       jne  move3
+       clr  @xvel
+       jmp  move2
+move3:
+       neg  @xvel
+move2:
+       a    @xvel,@xpos
+       a    @yacc,@yvel
+       a    @yvel,@ypos
+       jgt  move4
+       clr  @ypos
+       clr  @yvel
+       clr  @yacc
+       clr  @jump
+       clr  @freeze
+* Return
+move4:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // MOVE
+
+***************************************************************************
+* 
+* Tile collisions
+* 
+coll:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       abs  @jump                              ; Check if jumping
+       jeq  coll0                              ; No - move on
+       b    @coll9
+* Find which row the ball is on
+coll0:
+       mov  @botrow,r3                         ; Get bottom displayed row
+       mov  @rowy(r3),r1
+       mov  r3,r4
+       ai   r4,-rowsiz                         ; Pick row above
+       ci   r4,rowdat                          ; Check for start of buffer
+       jhe  coll2                              ; Skip ahead if not first
+       li   r4,rowend-rowsiz                   ; Wrap to last row
+coll2:
+       mov  @rowy(r4),r1                       ; Get Y position of bottom of row above bottom row
+       ci   r1,(y0+16)*256                     ; Check if ball is on row
+       jle  coll1                              ; Yes - skip on
+       mov  r4,r3                              ; Pick row above
+* Get color of square
+coll1:
+       mov  @rowclr(r3),r1                     ; Get color table number
+       ci   r1,frstct
+       jlt  coll9
+       ai   r1,-frstct
+* Find x
+       clr  r2
+       mov  @xpos,r3
+       srl  r3,8
+       ai   r3,8-12
+       li   r0,29
+       div  r0,r2
+       mov  r2,r0
+       mov  r0,@tilex
+       mov  r1,@tiley
+* Get existing color
+       bl   @getclr
+* Branch to action
+       swpb r2
+       sla  r2,1
+       mov  @jmptbl(r2),r2
+       b    *r2
+* Transparent: die
+trans:
+       bl   @die
+       jmp  coll9
+* Black: die
+black:
+       bl   @die
+       jmp  coll9
+* Medium greeen: speed duration 2
+mgreen:
+       bl   @setfst
+       mov  @dur2,@timer
+       jmp  coll5
+* Light green: speed duration 3
+lgreen:
+       bl   @setfst
+       mov  @dur3,@timer
+       jmp  coll5
+* Dark blue: No action
+dblue:
+       jmp  coll9
+* Light blue: No action
+lblue:
+       jmp  coll9
+* Dark red: slow duration 3
+dred:
+       bl   @setslw
+       mov  @dur3,@timer
+       jmp  coll5
+* Cyan: long jump
+cyan:
+       seto @jump                              ; Set jump flag
+       li   r0,>0600
+       mov  r0,@yvel
+       li   r0,->0030
+       mov  r0,@yacc
+       jmp  coll5
+* Medium red: slow duration 2
+mred:
+       bl   @setslw
+       mov  @dur2,@timer
+       jmp  coll5
+* Light red: slow duration 1
+lred:
+       bl   @setslw
+       mov  @dur1,@timer
+       jmp  coll5
+* Dark yellow: points x1
+dyello:
+       a    @score1,@score
+       bl   @dscore
+       jmp  coll5
+* Light yellow: points x2
+lyello:
+       a    @score2,@score
+       bl   @dscore
+       jmp  coll5
+* Dark green: speed duration 1
+dgreen:
+       bl   @setfst
+       mov  @dur1,@timer
+       jmp  coll5
+* Magenta: extra life
+magent:
+       inc  @lives
+       bl   @dlives
+       jmp  coll5
+* Grey: points x3
+grey:
+       a    @score3,@score
+       bl   @dscore
+       jmp  coll5
+* White: points x4
+white:
+       a    @score4,@score
+       bl   @dscore
+       jmp  coll5
+* Set color to blue
+coll5:
+       mov  @tilex,r0
+       mov  @tiley,r1
+       mov  r0,r3
+       a    r1,r3
+       andi r3,1
+       jne  coll3
+       li   r2,>0500
+       jmp  coll4
+coll3:
+       li   r2,>0400
+coll4:
+       bl   @setclr
+* Return
+coll9:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+jmptbl:
+       data trans,black, mgreen, lgreen
+       data dblue, lblue, dred, cyan
+       data mred, lred, dyello, lyello
+       data dgreen, magent, grey, white
+* // COLL
+
+***************************************************************************
+* 
+* Collision with mob
+* 
+mcoll:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       abs  @jump                              ; Check if jumping
+       jne  mcoll1                             ; Yes - return
+       abs  @mact                              ; check if mob active
+       jeq  mcoll1                             ; No - return
+       mov  @xpos,r0
+       s    @mxpos,r0
+       abs  r0
+       ci   r0,>1000
+       jgt  coll9
+       li   r0,y0*256
+       s    @ypos,r0
+       s    @mypos,r0
+       abs  r0
+       ci   r0,>1000
+       jgt  coll9
+       bl   @die
+* Return
+mcoll1:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // COLL
+
+***************************************************************************
+* 
+* Mob move
+* 
+mmove:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       abs  @mact
+       jne  mmove3
+       mov  @tick,r0
+       ci   r0,>100
+       jlt  mmove4
+       bl   @rand
+       mov  @level,r1
+       inc  r1
+       sla  r1,6
+       a    r1,r0
+       jnc  mmove4
+* Add a new mob
+       li   r1,>28
+       bl   @randl
+       ai   r0,>68
+       swpb r0
+       mov  r0,@mxpos
+       ai   r0,->7800                          ; Center of screen
+       sra  r0,5
+       mov  r0,@mxvel
+       jeq  mmove2
+       jlt  mmove1
+       li   r0,>0001
+       jmp  mmove2
+mmove1:
+       li   r0,->0001
+mmove2:
+       mov  r0,@mxacc
+       li   r0,>f000
+       mov  r0,@mypos
+       li   r0,>0080
+       mov  r0,@myvel
+       li   r0,>0004
+       mov  r0,@myacc
+       seto @mact
+* Move mob
+mmove3:
+       abs  @mact
+       jeq  mmove4
+       a    @mxacc,@mxvel
+       a    @mxvel,@mxpos
+       a    @myacc,@myvel
+       a    @myvel,@mypos
+       mov  @mypos,r0
+       ci   r0,>9000
+       jh   mmove4
+       ci   r0,>8000
+       jl   mmove4
+       clr  @mact
+* Return
+mmove4:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // MMOVE
+
+*********************************************************************************
+* 
+* Die
+* 
+die:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       seto @died
+       clr  @tick
+       clr  @trkmov
+       clr  @mact
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // DIE
+
+*********************************************************************************
+* 
+* New game
+* 
+newgme:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       li   r0,3
+       mov  r0,@lives
+       clr  @level
+       clr  @score
+* Clear display of level, lives and score
+       li   r0,>12*>20+>1a+nametb
+       li   r1,chspc*256
+       li   r2,5
+       bl   @vdpwr
+       li   r0,>14*>20+>1a+nametb
+       li   r1,chspc*256
+       li   r2,5
+       bl   @vdpwr
+       li   r0,>16*>20+>1a+nametb
+       li   r1,chspc*256
+       li   r2,5
+       bl   @vdpwr
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // NEWGME
+
+*********************************************************************************
+* 
+* Wait for new game
+* 
+wtgame:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       bl   @blank                             ; Blank color table
+wtgam1:
+       li   r4,texts
+wtgam2:
+       mov  *r4+,r1
+       jeq  wtgam1
+       li   r0,>16*>20+>03+nametb
+       li   r2,21
+       bl   @dtext                             ; Display text
+       li   r3,120
+wtgam3:
+       bl   @vsync                             ; Wait 2 seconds
+       li   r0,>0606
+       bl   @chkkey                            ; Check fire
+       jne  wtgam4
+       dec  r3
+       jne  wtgam3
+       jmp  wtgam2
+wtgam4:
+       li   r0,>16*>20+>03+nametb              ; Display text 1 again
+       li   r1,text1
+       li   r2,21
+       bl   @dtext
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // WTGAME
+
+*********************************************************************************
+* 
+* New level
+* 
+newlvl:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       clr  @timer
+       clr  @lvlovr
+       clr  @died
+       li   r0,x0*256
+       mov  r0,@xpos
+       li   r0,>6800
+       mov  r0,@ypos
+       clr  @xvel
+       clr  @yvel
+       li   r0,->0004
+       mov  r0,@yacc
+       seto @jump
+       seto @freeze
+       clr  @mact
+       bl   @dlevel
+       bl   @dlives
+       bl   @dscore
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // NEWLVL
+
+*********************************************************************************
+* 
+* Initialize track
+* 
+initrk:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       li   r0,>0080
+       mov  r0,@trkvel
+       li   r0,>0004
+       mov  r0,@trkacc
+       li   r0,trknrm
+       mov  r0,@trkspd
+       seto @trkmov
+* Track row data
+       li   r0,>c000
+       li   r3,frstct-1
+       li   r1,rowdat
+       li   r2,nrows
+init2:
+       mov  r0,@rowy(r1)
+       mov  r3,@rowclr(r1)
+       ai   r1,rowsiz
+       dec  r2
+       jne  init2
+       clr  @toprow
+       li   r1,rowend-rowsiz
+       mov  r1,@nxtrow
+       li   r0,lastct
+       mov  r0,@nxtctb
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // INITRK
+
+*********************************************************************************
+* 
+* Set slow speed
+* 
+setslw:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @trkspd,r0
+       ci   r0,trkslw
+       jeq  setsl1
+       bl   @slower
+* Return
+setsl1:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // SETSLW
+
+*********************************************************************************
+* 
+* Set normal speed
+* 
+setnrm:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @trkspd,r0
+       ci   r0,trkslw
+       jne  setnr1
+       bl   @faster
+       jmp  setnr2
+setnr1:
+       ci   r0,trkfst
+       jne  setnr2
+       bl   @slower
+* Return
+setnr2:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // SETNRM
+
+*********************************************************************************
+* 
+* Set fast speed
+* 
+setfst:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @trkspd,r0
+       ci   r0,trkfst
+       jeq  setfs1
+       bl   @faster
+* Return
+setfs1:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // SETFST
+
+*********************************************************************************
+* 
+* Set slower track speed
+* 
+slower:
+       mov  @trkspd,r0
+       mov  @trkvel,r0
+       sra  r0,1
+       mov  r0,@trkvel
+       mov  @trkacc,r0
+       sra  r0,1
+       mov  r0,@trkacc
+       dec  @trkspd
+* Track row data
+       li   r1,rowdat
+       li   r2,nrows
+slowe1:
+       mov  @rowvy(r1),r0
+       sra  r0,1
+       mov  r0,@rowvy(r1)
+       ai   r1,rowsiz
+       dec  r2
+       jne  slowe1
+* Return
+       b    *r11
+* // SLOWER
+
+*********************************************************************************
+* 
+* Set faster track speed
+* 
+faster:
+       mov  @trkspd,r0
+       mov  @trkvel,r0
+       sla  r0,1
+       mov  r0,@trkvel
+       mov  @trkacc,r0
+       sla  r0,1
+       mov  r0,@trkacc
+       inc  @trkspd
+* Track row data
+       li   r1,rowdat
+       li   r2,nrows
+faste1:
+       mov  @rowvy(r1),r0
+       sla  r0,1
+       mov  r0,@rowvy(r1)
+       ai   r1,rowsiz
+       dec  r2
+       jne  faste1
+* Return
+       b    *r11
+* // FASTER
+
+*********************************************************************************
+* 
+* Initialize graphics
+* 
+inigfx:
+       mov  r11,*r10+                          ; Push return address onto the stack
+* Patterns
+       li   r0,ptrntb
+       li   r1,pat0
+       li   r2,256*8
+       bl   @vdpcp
+* Name table
+       li   r0,nametb
+       li   r1,scrmap
+       li   r2,768
+       bl   @vdpcp
+* Empty color table
+       li   r0,colrtb-64
+       li   r1,clrset
+       li   r2,32
+       bl   @vdpcp
+       li   r0,colrtb-64
+       clr  r1
+       li   r2,ncolrs
+       bl   @vdpwr
+* Sprite patterns
+       li   r0,sprptb
+       li   r1,spr0
+       li   r2,32*nsprpt
+       bl   @vdpcp
+       li   r0,32*nsprpt+sprptb
+       clr  r1
+       li   r2,32*(64-nsprpt)
+       bl   @vdpwr
+* Sprite attributes
+       li   r0,spratb
+       bl   @vwad
+       li   r0,vdpwd
+       li   r1,>c000                           ; y
+       li   r2,nsprt+5
+init1:
+       movb r1,*r0                             ; y
+       clr  *r0                                ; x
+       clr  *r0                                ; pattern
+       clr  *r0                                ; color
+       dec  r2
+       jne  init1
+       li   r1,>d000
+       movb r1,*r0
+* Spark
+       li   r0,spratb
+       li   r1,sl0
+       li   r2,16
+       bl   @vdpcp
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // INIT
+
+*********************************************************************************
+* 
+* Unpack map
+* 
+upckmp:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @level,r1
+       andi r1,7
+       sla  r1,1
+       mov  @maps(r1),r0
+       li   r1,map
+       li   r2,width*height/2
+upckm1:
+       movb *r0+,r3
+       movb r3,r4
+       andi r4,>f000
+       srl  r4,4
+       movb r4,*r1+
+       andi r3,>0f00
+       movb r3,*r1+
+       dec  r2
+       jne  upckm1
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // UPCKMP
+
+*********************************************************************************
+* 
+* Build color tables
+* 
+ncolrs:
+       equ  18
+* 
+bldctb:
+       mov  r11,*r10+                          ; Push return address onto the stack
+* Build position table
+       li   r5,clrset                          ; Base color set
+       li   r6,postbl                          ; Destination
+       li   r2,ncolrs
+bldct0:
+       movb *r5+,r0
+       movb r0,r1
+       andi r0,>f000                           ; First nybble
+       srl  r0,4
+       movb r0,*r6+
+       andi r1,>0f00                           ; Second nybble
+       movb r1,*r6+
+       dec  r2
+       jne  bldct0
+* Build temporary color table in buffer
+       li   r7,coltab
+       li   r4,map                             ; Level map
+       clr  r3                                 ; Color table number
+bldct1:
+       li   r2,>0100                           ; X position (1-8) in MSB
+bldct2:
+       movb *r4+,r0                            ; Get color from map
+       clr  r1                                 ; Table index
+bldct3:
+       cb   r2,@postbl(r1)                     ; Check position against position table
+       jne  bldct4                             ; No match - continue
+       movb r0,@coltbl(r1)                     ; Match - update color table
+bldct4:
+       inc  r1                                 ; Next table index
+       ci   r1,ncolrs*2                        ; Check for end index
+       jlt  bldct3                             ; Table index loop
+* Stars
+       li   r1,ncolrs*2                        ; Table index for stars background
+       ab   r2,@r1lb                           ; Add position
+       coc  @byte01,r2                         ; Check if position is odd
+       jne  bldct8                             ; No - move on
+       movb r0,@coltbl(r1)                     ; Set background color
+       ci   r0,>0100                           ; Check if color is black
+       jne  bldct7                             ; No move on
+       li   r0,>0f00                           ; Set stars color to white
+bldct7:
+       movb r0,@coltbl-1(r1)                   ; Set foreground color
+* Next position
+bldct8:
+       ai   r2,>0100                           ; Next x position
+       ci   r2,width*256                       ; Check for max position (map width)
+       jle  bldct2                             ; X position loop
+* Copy remaining base color set
+       li   r5,clrset+ncolrs+4                 ; Base color set
+       li   r1,ncolrs+4*2+coltbl
+       li   r2,32-ncolrs-4
+bldct9:
+       movb *r5,r0
+       andi r0,>f000
+       srl  r0,4
+       movb r0,*r1+
+       movb *r5+,r0
+       andi r0,>0f00
+       movb r0,*r1+
+       dec  r2
+       jne  bldct9
+* Compact bytes to nybbles and upload
+       mov  r3,r0
+       sla  r0,6
+       ai   r0,colrtb
+       bl   @vwad
+       li   r6,vdpwd
+       li   r1,coltbl
+       li   r2,32
+bldct5:
+       clr  r0                                 ; First nybble
+       movb *r1+,r0
+       sla  r0,4                               ; Second nybble
+       socb *r1+,r0
+       movb r0,*r6                             ; Upload byte
+       movb r0,*r7+                            ; Also store in buffer
+       dec  r2
+       jne  bldct5
+* Next row
+       inc  r3                                 ; Row counter
+       ci   r3,height
+       jne  bldct1                             ; Row loop
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* Position table
+postbl:
+       bss  64
+coltbl:
+       bss  64
+byte01:
+       data >0100
+* // BLDCTB
+
+***************************************************************************
+* 
+* Set a color in the map
+* 
+* r0: X position [0 - WIDTH-1]
+* r1: Y position [0 - HEIGHT-1]
+* r2: Color to set in MSB [0 - 15]
+* 
+setclr:
+       mov  r11,*r10+                          ; Push return address onto the stack
+* Setup VDP write address
+       mov  r1,r3                              ; Y position
+       sla  r3,6                               ; Y * 64
+       ai   r3,colrtb                          ; Add color table base address
+       movb @r3lb,@vdpwa                       ; Send low byte of VDP RAM write address
+       ori  r3,>4000                           ; Set the two MSbits to 01 for write
+       movb r3,@vdpwa                          ; Send high byte of VDP RAM write address
+* Find color table in buffer
+       mov  r1,r3                              ; Y position
+       sla  r3,5                               ; Y * 32
+       ai   r3,coltab                          ; Add color table buffer address
+* Scan position table
+       li   r4,postbl                          ; Use position table from BLDCTB
+       li   r5,ncolrs                          ; Number of bytes to scan
+       mov  r0,r6                              ; X position
+       inc  r6                                 ; Make 1-based
+       swpb r6                                 ; Swap to MSB
+       movb r2,r8                              ; Color
+       sla  r8,4                               ; Color in highest nybble
+setcl1:
+       movb *r3,r7                             ; Get byte from color table buffer
+       cb   r6,*r4+                            ; Check against position table
+       jne  setcl2
+       andi r7,>0f00                           ; Match - use given color
+       socb r8,r7                              ; Set 1st nybble
+setcl2:
+       cb   r6,*r4+                            ; Check against position table
+       jne  setcl3
+       andi r7,>f000                           ; Match - use given color
+       socb r2,r7                              ; Set 2nd nybble
+setcl3:
+       movb r7,@vdpwd                          ; Upload byte
+       movb r7,*r3+                            ; Save in buffer
+       dec  r5
+       jne  setcl1
+* Stars
+       mov  r0,r6                              ; X position
+       andi r6,1                               ; Check if even
+       jne  setcl4                             ; No - skip
+       mov  r0,r6
+       srl  r6,1
+       jeq  setcl6
+setcl5:
+       movb *r3+,@vdpwd                        ; Upload unchanged byte
+       dec  r6
+       jne  setcl5
+setcl6:
+       ci   r2,>0100                           ; Check if color is black
+       jne  setcl7
+       li   r7,>f000                           ; White foreground for stars
+       jmp  setcl8
+setcl7:
+       movb r8,r7                              ; Same foreground as background
+setcl8:
+       socb r2,r7
+       movb r7,@vdpwd                          ; Upload byte
+       movb r7,*r3                             ; Save in buffer
+* Update map
+setcl4:
+       mov  r1,r3
+       sla  r3,3
+       a    r0,r3
+       movb r2,@map(r3)
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // SETCLR
+
+***************************************************************************
+* 
+* Get a color from the map
+* 
+* r0: X position [0 - WIDTH-1]
+* r1: Y position [0 - HEIGHT-1]
+* 
+* On return r2 contains the color in the MSB.
+* r0 and r1 are preserved, r3 is changed.
+* 
+getclr:
+       mov  r1,r3
+       sla  r3,3
+       a    r0,r3
+       clr  r2
+       movb @map(r3),r2
+* Return
+       b    *r11
+* // GETCLR
+
+*********************************************************************
+* 
+* Display level
+* 
+* Uses r1-r5
+* 
+dlevel:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       li   r0,>1e12
+       mov  @level,r1
+       inc  r1
+       bl   @dnumr
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // DLEVEL
+
+*********************************************************************
+* 
+* Display lives
+* 
+* Uses r1-r5
+* 
+dlives:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       li   r0,>1e14
+       mov  @lives,r1
+       bl   @dnumr
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // DLIVES
+
+*********************************************************************
+* 
+* Display score
+* 
+* Uses r1-r5
+* 
+dscore:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       li   r0,>1e16
+       mov  @score,r1
+       bl   @dnumr
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // DSCORE
+
+*********************************************************************
+* 
+* Display decimal number to VDP, right aligned with no leading zeros
+* 
+* r0 contains the screen coordinates of the rightmost digit
+* MSB: column, LSB: row
+* r1 contains the number to display
+* 
+* Uses r2-r5
+* 
+dnumr:
+       mov  r11,*r10+                          ; Push return address onto the stack
+* Calculate VDP address
+       mov  r0,r2
+       andi r0,>00ff
+       sla  r0,5
+       ai   r0,nametb
+       andi r2,>ff00
+       swpb r2
+       a    r2,r0
+* Fill buffer
+       li   r3,10
+       li   r4,numbuf+5
+       clr  r5
+dnumr1:
+       mov  r1,r2
+       clr  r1
+       div  r3,r1
+       ai   r2,chzero
+       dec  r4
+       movb @r2lb,*r4
+       dec  r0
+       inc  r5
+       mov  r1,r1
+       jne  dnumr1
+* Send to VDP
+       inc  r0
+       bl   @vwad
+dnumr2:
+       movb *r4+,@vdpwd
+       dec  r5
+       jne  dnumr2
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+numbuf:
+       byte 0,0,0,0,0
+* // DNUMR
+
+*********************************************************************************
+* 
+* Display text
+* 
+* r0: VDP address
+* r1: Text to diaplay
+* r2: Length
+* 
+dtext:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       bl   @vwad
+dtxt1:
+       movb *r1+,r0
+       ai   r0,chspc-32*256
+       movb r0,@vdpwd
+       dec  r2
+       jne  dtxt1
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // DTEXT2
+
+*********************************************************************************
+* 
+* Select a color table where the track is not visible
+* 
+blank:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       bl   @vsync
+       li   r0,>0300|(colrtb/>40-1)            ; Select blank color table
+       bl   @vwtr
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // BLANK
+
+********************************************************************************
+* 
+* Detect F18A and set 4 sprites per line if found
+* 
+f18adt:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       clr  @f18a                              ; Clear the flag
+* F18A  Unlock
+       li   r0,>391c                           ; VR1/57, value 00011100
+       bl   @vwtr                              ; Write once
+       bl   @vwtr                              ; Write twice, unlock
+* Disable interrupts
+       li   r0,>01c2
+       bl   @vwtr
+* Check the version status reg
+       mov  @vdpsta,r0                         ; Clear status
+       li   r0,>0f01                           ; Set to read reg 1, Identity
+       bl   @vwtr
+       movb @vdpsta,r0
+       andi r0,>f000
+       ci   r0,>e000
+       jne  f18ad1
+* Set flag
+       seto @f18a
+* Set four sprites per line
+       li   r0,>1e04
+       bl   @vwtr
+f18ad1:
+       li   r0,>0f00                           ; Set to read reg 0
+       bl   @vwtr
+* Enable interrupts
+       li   r0,>01e2                           ; Set Reg 1 to a sane value
+       bl   @vwtr                              ; Write
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+f18a:
+       data >0000
+* // F18ADT
+
+*********************************************************************************
+* 
+* Set graphics mode
+* 
+gmode:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       li   r1,vregs
+gmode1:
+       mov  *r1+,r0
+       jlt  gmode2
+       bl   @vwtr                              ; Set register
+       jmp  gmode1
+* Return
+gmode2:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* VREGS
+vregs:
+       byte >00,>00                            ; Graphics I mode
+       byte >01,>e2                            ; 16K, display on, interrupt enabled
+       byte >02,nametb/>400                    ; Name table
+       byte >03,colrtb/>40-1                   ; Color table
+       byte >04,ptrntb/>800                    ; Pattern table
+       byte >05,spratb/>80                     ; Sprite attribute table
+       byte >06,sprptb/>800                    ; Sprite pattern table
+       byte >07,>00                            ; Backdrop color
+       byte >ff,>ff                            ; End
+* // GMODE
+
+********************************************************************************
+* 
+* VDP Set Write Address
+* 
+* r0: Address to set VDP address counter to
+* 
+vwad:
+       movb @r0lb,@vdpwa                       ; Send low byte of VDP RAM write address
+       ori  r0,>4000                           ; Set the two MSbits to 01 for write
+       movb r0,@vdpwa                          ; Send high byte of VDP RAM write address
+       andi r0,>3fff                           ; Restore R0 top two MSbits
+       b    *r11
+* // VWAD
+
+********************************************************************************
+* 
+* VDP Single Byte Write
+* 
+* r0: Write address in VDP RAM
+* r1: MSB of r1 sent to VDP RAM
+* 
+* r0 is modified, but can be restored with: ANDI r0,>3FFF
+* 
+vsbw:
+       movb @r0lb,@vdpwa                       ; Send low byte of VDP RAM write address
+       ori  r0,>4000                           ; Set read/write bits 14 and 15 to write (01)
+       movb r0,@vdpwa                          ; Send high byte of VDP RAM write address
+       movb r1,@vdpwd                          ; Write byte to VDP RAM
+       b    *r11
+* // VSBW
+
+********************************************************************************
+* 
+* VDP Write To Register
+* 
+* r0 MSB: VDP register to write to
+* r0 LSB: Value to write
+* 
+vwtr:
+       movb @r0lb,@vdpwa                       ; Send low byte (value) to write to VDP register
+       ori  r0,>8000                           ; Set up a VDP register write operation (10)
+       movb r0,@vdpwa                          ; Send high byte (address) of VDP register
+       b    *r11
+* // VWTR
+
+*********************************************************************
+* 
+* Fast CPU to VDP copy, replaces VMBW
+* 
+* r0: Destination address
+* r1: Source address
+* r2: Number of bytes to copy
+* 
+vdpcp:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       swpb r0
+       movb r0,@vdpwa                          ; Send low byte of VDP RAM write address
+       swpb r0
+       ori  r0,>4000                           ; Set the two MSbits to 01 for write
+       movb r0,@vdpwa                          ; Send high byte of VDP RAM write address
+       li   r0,vdpwd
+       mov  r2,r3
+       srl  r3,3                               ; Number of groups of 8
+       jeq  vdpc2
+vdpc1:
+       movb *r1+,*r0
+       movb *r1+,*r0
+       movb *r1+,*r0
+       movb *r1+,*r0
+       movb *r1+,*r0
+       movb *r1+,*r0
+       movb *r1+,*r0
+       movb *r1+,*r0
+vdpc4:
+       dec  r3
+       jne  vdpc1
+       andi r2,>0007                           ; Isolate number of remaining bytes
+       jeq  vdpc3
+vdpc2:
+       movb *r1+,*r0
+       dec  r2
+       jne  vdpc2
+* Return
+vdpc3:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // VDPCP
+
+*********************************************************************
+* 
+* Fast CPU to VDP write, replaces VSMW
+* 
+* r0: Destination address
+* r1: Byte to write in MSB
+* r2: Number of bytes to copy
+* 
+vdpwr:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       swpb r0
+       movb r0,@vdpwa                          ; Send low byte of VDP RAM write address
+       swpb r0
+       ori  r0,>4000                           ; Set the two MSbits to 01 for write
+       movb r0,@vdpwa                          ; Send high byte of VDP RAM write address
+       li   r0,vdpwd
+       mov  r2,r3
+       srl  r3,3                               ; Number of groups of 8
+       jeq  vdpw2
+vdpw1:
+       movb r1,*r0
+       movb r1,*r0
+       movb r1,*r0
+       movb r1,*r0
+       movb r1,*r0
+       movb r1,*r0
+       movb r1,*r0
+       movb r1,*r0
+vdpw4:
+       dec  r3
+       jne  vdpw1
+       andi r2,>0007                           ; Isolate number of remaining bytes
+       jeq  vdpw3
+vdpw2:
+       movb r1,*r0
+       dec  r2
+       jne  vdpw2
+* Return
+vdpw3:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // VDPWR
+
+*********************************************************************
+* 
+* Generate a pseudo random number within the given limit
+* 
+* r1: Maximum number (0 - 255) exclusive
+* 
+* On return r0 contains the number [0; r1[
+* 
+* r1 is unchanged. r14 and r15 are modified
+* 
+randl:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       bl   @rand                              ; Generate a random number in R0
+       andi r0,>00ff                           ; Clear MSB: [0-255]
+       mov  r0,r14                             ; Copy to R14
+       mpy  r1,r14                             ; width * [0-255]
+       srl  r15,8                              ; (width * [0-255]) / 256
+       mov  r15,r0                             ; Copy result back
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // RANDL
+
+*********************************************************************
+* 
+* Generate a pseudo random number
+* 
+* On return r0 contains the number, which is also stored at @RANDNO
+* 
+* r14 and r15 are modified
+* 
+rand:
+       li   r14,28643                          ; A prime number to multiply by
+       mpy  @randno,r14                        ; Multiply by last random number
+       ai   r15,31873                          ; Add a prime number
+       mov  r15,@randno                        ; Save this number for next time
+       mov  r15,r0
+       b    *r11
+* // RAND
+
+*********************************************************************************
+* 
+* Play music
+* 
+playmu:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       bl   @stplay
+       lwpi wrksp
+       mov  @plyrws+14,r0                      ; Check if music is done
+       jne  playm1
+* Restart music
+       bl   @initmu
+* Return
+playm1:
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // PLAYMU
+
+*********************************************************************************
+* 
+* Initialize music
+* 
+initmu:
+       mov  r11,*r10+                          ; Push return address onto the stack
+       mov  @level,r1
+       andi r1,3
+       sla  r1,1
+       mov  @music(r1),r1
+       li   r2,0
+       bl   @stinit
+* Return
+       dect r10                                ; Pop return address off the stack
+       mov  *r10,r11
+       b    *r11
+* // INITMU
+
+*********************************************************************************
+* 
+* Mute music
+* 
+mutemu:
+       li   r0,mutetb
+       li   r2,4
+mutem1:
+       movb *r0+,@sound
+       dec  r2
+       jne  mutem1
+* Return
+       b    *r11
+mutetb:
+       byte >9f,>bf,>df,>ff
+* // MUTEMU
+
+***************************************************************************
+* 
+* Check key
+* 
+* r0: Column in MSB: >0000 - >0700, Row in LSB: >0006 - >0014
+* 
+* Column   0      1    2    3    4    5     6       7
+* Row
+* >0006      =      .    ,    M    N    /    Fire    Fire
+* >0008    Space    L    K    J    H    ;    Left    Left
+* >000A    Enter    O    I    U    Y    P    Right   Right
+* >000C             9    8    7    6    0    Down    Down
+* >000E    Fctn     2    3    4    5    1    Up      Up
+* >0010    Shift    S    D    F    G    A
+* >0012    Ctrl     W    E    R    T    Q
+* >0014             X    C    V    B    Z
+* 
+* On return NEQ means that the key is pressed
+* 
+chkkey:
+       li   r12,>0024                          ; CRU address of the column decoder
+       ldcr r0,3                               ; Select column
+       andi r0,>00ff
+       mov  r0,r12                             ; Select row
+       tb   0                                  ; Test key, EQ if not pressed
+       b    *r11
+* // CHKKEY
+
+*********************************************************************
+* 
+* Check for quit
+* 
+ckquit:
+       clr  r1                                 ; Test column 0
+       li   r12,>0024                          ; Address for column selection
+       ldcr r1,3                               ; Select column
+       li   r12,>0006                          ; Address to read rows
+       stcr r1,8
+       andi r1,>1100
+       jeq  quit
+       b    *r11
+* Quit
+quit:
+       abs  @f18a
+       jeq  quit1
+       li   r0,>3280                           ; Reset F18A
+       bl   @vwtr
+quit1:
+       clr  @>83c4                             ; Reset user ISR address
+       blwp @>0000
+
+********************************************************************************
+* 
+* Data
+* 
+
+* Scores
+score1:
+       data 10
+score2:
+       data 25
+score3:
+       data 50
+score4:
+       data 100
+
+* Durations of effects
+dur1:
+       data 120
+dur2:
+       data 240
+dur3:
+       data 360
+
+* Texts on opening screen
+texts:
+       data text1,text2,text3,text4,text5,0
+text1:
+       text 'BY RASMUS MOUSTGAARD '
+text2:
+       text 'MUSIC PLAYER BY TURSI'
+text3:
+       text ' PRESS FIRE TO BEGIN '
+text4:
+       text 'VERSION 1.0, MAY 2017'
+text5:
+       text '  TI99.ATARIAGE.COM  '
+       even 
+
+* Track row structure
+rowy:
+       equ  0                                  ; Y position of *bottom* of row (FP 8.8)
+rowvy:
+       equ  2                                  ; Velocity (FP 8.8)
+rowclr:
+       equ  4                                  ; Color table number
+rowsiz:
+       equ  6                                  ; strcuture size
+
+* Track rows
+rowdat:
+       bss  nrows*rowsiz
+rowend:
+       equ  $
+
+* Maps
+maps:
+       data md0,md1,md2,md3,md4,md5,md6,md7
+
+* Include files
+       copy "tiplayer-new.a99"
+       copy "screen.a99"
+       copy "levels.a99"
+
+* Music
+music:
+       data music1,music2,music3,music4
+
+music1:
+       bcopy "..\music\buggy run - 09 - bgm 6.vgm.spf"
+music2:
+       bcopy "..\music\buggy run - 05 - bgm 2.vgm.spf"
+music3:
+       bcopy "..\music\buggy run - 06 - bgm 3.vgm.spf"
+music4:
+       bcopy "..\music\buggy run - 07 - bgm 4.vgm.spf"
+
+* The end
+       end  start

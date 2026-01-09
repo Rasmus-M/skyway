@@ -1,0 +1,725 @@
+clrnum:
+       data 32
+clrset:
+       byte >01,>12,>12,>12
+       byte >23,>23,>34,>34
+       byte >34,>56,>56,>56
+       byte >67,>67,>78,>78
+       byte >78,>80,>f0,>f0
+       byte >f0,>f0,>a0,>e1
+       byte >f0,>f0,>f0,>f0
+       byte >f0,>f0,>f0,>f0
+pat0:
+       data >ffff,>ffff,>ffff,>ffff
+pat1:
+       data >fefc,>fcf8,>f0e0,>e0c0
+pat2:
+       data >ffff,>ffff,>fffe,>fefc
+pat3:
+       data >e0c0,>c080,>0000,>0000
+pat4:
+       data >0000,>0000,>0000,>0000
+pat5:
+       data >ffff,>fffe,>fcf8,>f8f0
+pat6:
+       data >8000,>0000,>0000,>0000
+pat7:
+       data >f8f0,>f0e0,>c080,>8000
+pat8:
+       data >fffe,>fefc,>fcf8,>f8f0
+pat9:
+       data >fefc,>fcf8,>f8f0,>f0e0
+pat10:
+       data >fcf8,>f8f0,>f0e0,>e0c0
+pat11:
+       data >0000,>0000,>0000,>0000
+pat12:
+       data >f8f0,>f0e0,>e0c0,>c080
+pat13:
+       data >f0e0,>e0c0,>c080,>8000
+pat14:
+       data >ffff,>ffff,>ffff,>fffe
+pat15:
+       data >e0c0,>c080,>8000,>0000
+pat16:
+       data >ffff,>ffff,>fffe,>fefc
+pat17:
+       data >c080,>8000,>0000,>0000
+pat18:
+       data >ffff,>fffe,>fefc,>fcf8
+pat19:
+       data >8000,>0000,>0000,>0000
+pat20:
+       data >f0e0,>c0c0,>8080,>0000
+pat21:
+       data >ffff,>ffff,>ffff,>fefe
+pat22:
+       data >e0c0,>8080,>0000,>0000
+pat23:
+       data >ffff,>ffff,>fefe,>fcfc
+pat24:
+       data >c080,>0000,>0000,>0000
+pat25:
+       data >ffff,>fefe,>fcfc,>f8f8
+pat26:
+       data >fffe,>fcfc,>f8f8,>f0f0
+pat27:
+       data >fefc,>f8f8,>f0f0,>e0e0
+pat28:
+       data >fcf8,>f0f0,>e0e0,>c0c0
+pat29:
+       data >f8f0,>e0e0,>c0c0,>8080
+pat30:
+       data >ffff,>ffff,>ffff,>ffff
+pat31:
+       data >ffff,>ffff,>ffff,>ffff
+pat32:
+       data >ffff,>fefe,>fefc,>fcf8
+pat33:
+       data >ffff,>ffff,>ffff,>fffe
+pat34:
+       data >c0c0,>8080,>8000,>0000
+pat35:
+       data >f0f0,>e0e0,>e0c0,>c080
+pat36:
+       data >0000,>0000,>0000,>0000
+pat37:
+       data >fcfc,>f8f8,>f8f0,>f0e0
+pat38:
+       data >f8f8,>f0f0,>f0e0,>e0c0
+pat39:
+       data >fefe,>fcfc,>fcf8,>f8f0
+pat40:
+       data >ffff,>ffff,>fffe,>fefc
+pat41:
+       data >8080,>0000,>0000,>0000
+pat42:
+       data >e0e0,>c0c0,>c080,>8000
+pat43:
+       data >ffff,>ffff,>ffff,>ffff
+pat44:
+       data >ffff,>ffff,>ffff,>ffff
+pat45:
+       data >ffff,>ffff,>ffff,>ffff
+pat46:
+       data >ffff,>ffff,>ffff,>ffff
+pat47:
+       data >ffff,>ffff,>ffff,>ffff
+pat48:
+       data >ffff,>fffe,>fefe,>fefe
+pat49:
+       data >0000,>0000,>0000,>0000
+pat50:
+       data >f8f8,>f8f0,>f0f0,>f0f0
+pat51:
+       data >c0c0,>c080,>8080,>8080
+pat52:
+       data >fefe,>fefc,>fcfc,>fcfc
+pat53:
+       data >f0f0,>f0e0,>e0e0,>e0e0
+pat54:
+       data >8080,>8000,>0000,>0000
+pat55:
+       data >fcfc,>fcf8,>f8f8,>f8f8
+pat56:
+       data >e0e0,>e0c0,>c0c0,>c0c0
+pat57:
+       data >fefc,>fcfc,>fcfc,>f8f8
+pat58:
+       data >f0e0,>e0e0,>e0e0,>c0c0
+pat59:
+       data >ffff,>ffff,>ffff,>fefe
+pat60:
+       data >8000,>0000,>0000,>0000
+pat61:
+       data >fcf8,>f8f8,>f8f8,>f0f0
+pat62:
+       data >e0c0,>c0c0,>c0c0,>8080
+pat63:
+       data >fffe,>fefe,>fefe,>fcfc
+pat64:
+       data >f8f0,>f0f0,>f0f0,>e0e0
+pat65:
+       data >c080,>8080,>8080,>0000
+pat66:
+       data >ffff,>ffff,>ffff,>ffff
+pat67:
+       data >ffff,>ffff,>ffff,>ffff
+pat68:
+       data >ffff,>ffff,>ffff,>ffff
+pat69:
+       data >ffff,>ffff,>ffff,>ffff
+pat70:
+       data >ffff,>ffff,>ffff,>ffff
+pat71:
+       data >ffff,>ffff,>ffff,>ffff
+pat72:
+       data >c0c0,>c0e0,>e0e0,>e0e0
+pat73:
+       data >f8f8,>f8fc,>fcfc,>fcfc
+pat74:
+       data >80c0,>c0c0,>c0c0,>e0e0
+pat75:
+       data >f0f8,>f8f8,>f8f8,>fcfc
+pat76:
+       data >feff,>ffff,>ffff,>ffff
+pat77:
+       data >0000,>0000,>0000,>8080
+pat78:
+       data >c0e0,>e0e0,>e0e0,>f0f0
+pat79:
+       data >f8fc,>fcfc,>fcfc,>fefe
+pat80:
+       data >ffff,>ffff,>ffff,>ffff
+pat81:
+       data >0000,>0080,>8080,>8080
+pat82:
+       data >e0e0,>e0f0,>f0f0,>f0f0
+pat83:
+       data >fcfc,>fcfe,>fefe,>fefe
+pat84:
+       data >0000,>0000,>0000,>0000
+pat85:
+       data >8080,>80c0,>c0c0,>c0c0
+pat86:
+       data >f0f0,>f0f8,>f8f8,>f8f8
+pat87:
+       data >fefe,>feff,>ffff,>ffff
+pat88:
+       data >0080,>8080,>8080,>c0c0
+pat89:
+       data >e0f0,>f0f0,>f0f0,>f8f8
+pat90:
+       data >fcfe,>fefe,>fefe,>ffff
+pat91:
+       data >0000,>0000,>0000,>0000
+pat92:
+       data >0000,>0000,>0000,>0000
+pat93:
+       data >0000,>0000,>0000,>0000
+pat94:
+       data >0000,>0000,>0000,>0000
+pat95:
+       data >0000,>0000,>0000,>0000
+pat96:
+       data >0000,>8080,>80c0,>c0e0
+pat97:
+       data >fcfc,>fefe,>feff,>ffff
+pat98:
+       data >0000,>0000,>0000,>0080
+pat99:
+       data >f0f0,>f8f8,>f8fc,>fcfe
+pat100:
+       data >0000,>0000,>0000,>0000
+pat101:
+       data >c0c0,>e0e0,>e0f0,>f0f8
+pat102:
+       data >e0e0,>f0f0,>f0f8,>f8fc
+pat103:
+       data >8080,>c0c0,>c0e0,>e0f0
+pat104:
+       data >fefe,>ffff,>ffff,>ffff
+pat105:
+       data >0000,>0000,>0080,>80c0
+pat106:
+       data >f8f8,>fcfc,>fcfe,>feff
+pat107:
+       data >ffff,>ffff,>ffff,>ffff
+pat108:
+       data >ffff,>ffff,>ffff,>ffff
+pat109:
+       data >ffff,>ffff,>ffff,>ffff
+pat110:
+       data >ffff,>ffff,>ffff,>ffff
+pat111:
+       data >ffff,>ffff,>ffff,>ffff
+pat112:
+       data >fcfe,>feff,>ffff,>ffff
+pat113:
+       data >0000,>0000,>0080,>80c0
+pat114:
+       data >feff,>ffff,>ffff,>ffff
+pat115:
+       data >0000,>0080,>80c0,>c0e0
+pat116:
+       data >f0f8,>fcfc,>fefe,>ffff
+pat117:
+       data >f8fc,>fefe,>ffff,>ffff
+pat118:
+       data >0000,>0000,>0000,>8080
+pat119:
+       data >fcfe,>ffff,>ffff,>ffff
+pat120:
+       data >0080,>80c0,>c0e0,>e0f0
+pat121:
+       data >80c0,>c0e0,>e0f0,>f0f8
+pat122:
+       data >c0e0,>e0f0,>f0f8,>f8fc
+pat123:
+       data >0000,>0000,>0000,>0000
+pat124:
+       data >e0f0,>f0f8,>f8fc,>fcfe
+pat125:
+       data >f0f8,>f8fc,>fcfe,>feff
+pat126:
+       data >f8fc,>fcfe,>feff,>ffff
+pat127:
+       data >0000,>0000,>0000,>0080
+pat128:
+       data >0000,>0000,>8080,>c0c0
+pat129:
+       data >0000,>8080,>c0c0,>e0e0
+pat130:
+       data >0080,>c0c0,>e0e0,>f0f0
+pat131:
+       data >80c0,>e0e0,>f0f0,>f8f8
+pat132:
+       data >c0e0,>f0f0,>f8f8,>fcfc
+pat133:
+       data >e0f0,>f8f8,>fcfc,>fefe
+pat134:
+       data >ffff,>ffff,>ffff,>ffff
+pat135:
+       data >ffff,>ffff,>ffff,>ffff
+pat136:
+       data >80c0,>c0e0,>f0f8,>f8fc
+pat137:
+       data >f8fc,>fcfe,>ffff,>ffff
+pat138:
+       data >0000,>0000,>0080,>80c0
+pat139:
+       data >feff,>ffff,>ffff,>ffff
+pat140:
+       data >0000,>0080,>c0e0,>e0f0
+pat141:
+       data >e0f0,>f0f8,>fcfe,>feff
+pat142:
+       data >ffff,>ffff,>ffff,>ffff
+pat143:
+       data >ffff,>ffff,>ffff,>ffff
+pat144:
+       data >0000,>0000,>1000,>0000
+pat145:
+       data >0000,>0000,>0000,>0000
+pat146:
+       data >0000,>0000,>0000,>0000
+pat147:
+       data >0000,>0000,>0000,>0000
+pat148:
+       data >0000,>0000,>0000,>0000
+pat149:
+       data >0000,>0000,>0000,>0000
+pat150:
+       data >0000,>0000,>0000,>0000
+pat151:
+       data >0000,>0000,>0000,>0000
+pat152:
+       data >0000,>0000,>1000,>0000
+pat153:
+       data >0000,>0000,>0000,>0000
+pat154:
+       data >0000,>0000,>0000,>0000
+pat155:
+       data >0000,>0000,>0000,>0000
+pat156:
+       data >0000,>0000,>0000,>0000
+pat157:
+       data >0000,>0000,>0000,>0000
+pat158:
+       data >0000,>0000,>0000,>0000
+pat159:
+       data >0000,>0000,>0000,>0000
+pat160:
+       data >0000,>0000,>1000,>0000
+pat161:
+       data >0000,>0000,>0000,>0000
+pat162:
+       data >0000,>0000,>0000,>0000
+pat163:
+       data >0000,>0000,>0000,>0000
+pat164:
+       data >0000,>0000,>0000,>0000
+pat165:
+       data >0000,>0000,>0000,>0000
+pat166:
+       data >0000,>0000,>0000,>0000
+pat167:
+       data >0000,>0000,>0000,>0000
+pat168:
+       data >0000,>0000,>1000,>0000
+pat169:
+       data >0000,>0000,>0000,>0000
+pat170:
+       data >0000,>0000,>0000,>0000
+pat171:
+       data >0000,>0000,>0000,>0000
+pat172:
+       data >0000,>0000,>0000,>0000
+pat173:
+       data >0000,>0000,>0000,>0000
+pat174:
+       data >0000,>0000,>0000,>0000
+pat175:
+       data >0000,>0000,>0000,>0000
+pat176:
+       data >7f7f,>7f7f,>7f7f,>7f00
+pat177:
+       data >0001,>0307,>0f1f,>3f00
+pat178:
+       data >4060,>7078,>7c7e,>7f00
+pat179:
+       data >7f7e,>7c78,>7060,>4000
+pat180:
+       data >7f3f,>1f0f,>0703,>0100
+pat181:
+       data >4163,>777f,>7f7f,>7f00
+pat182:
+       data >7f7e,>7c78,>7c7e,>7f00
+pat183:
+       data >0000,>0000,>0000,>0000
+pat184:
+       data >0000,>0000,>0000,>0000
+pat185:
+       data >0000,>0003,>0f0c,>1818
+pat186:
+       data >0000,>00ff,>ff00,>0000
+pat187:
+       data >0000,>00c0,>f030,>1818
+pat188:
+       data >1818,>0c0f,>0300,>0000
+pat189:
+       data >1818,>1818,>1818,>1818
+pat190:
+       data >1818,>30f0,>c000,>0000
+pat191:
+       data >0000,>0000,>1000,>0000
+pat192:
+       data >0000,>0000,>0000,>0000
+pat193:
+       data >0010,>1010,>1010,>0010
+pat194:
+       data >0028,>2828,>0000,>0000
+pat195:
+       data >0028,>287c,>287c,>2828
+pat196:
+       data >0038,>5450,>3814,>5438
+pat197:
+       data >0060,>6408,>1020,>4c0c
+pat198:
+       data >0020,>5050,>2054,>4834
+pat199:
+       data >0008,>0810,>0000,>0000
+pat200:
+       data >0008,>1020,>2020,>1008
+pat201:
+       data >0020,>1008,>0808,>1020
+pat202:
+       data >0000,>2810,>7c10,>2800
+pat203:
+       data >0000,>1010,>7c10,>1000
+pat204:
+       data >0000,>0000,>0030,>1020
+pat205:
+       data >0000,>0000,>7c00,>0000
+pat206:
+       data >0000,>0000,>0000,>3030
+pat207:
+       data >0000,>0408,>1020,>4000
+pat208:
+       data >0038,>4444,>4444,>4438
+pat209:
+       data >0010,>3010,>1010,>1038
+pat210:
+       data >0038,>4404,>0810,>207c
+pat211:
+       data >0038,>4404,>1804,>4438
+pat212:
+       data >0008,>1828,>487c,>0808
+pat213:
+       data >007c,>4078,>0404,>4438
+pat214:
+       data >0018,>2040,>7844,>4438
+pat215:
+       data >007c,>0408,>1020,>2020
+pat216:
+       data >0038,>4444,>3844,>4438
+pat217:
+       data >0038,>4444,>3c04,>0830
+pat218:
+       data >0000,>3030,>0030,>3000
+pat219:
+       data >0000,>3030,>0030,>1020
+pat220:
+       data >0008,>1020,>4020,>1008
+pat221:
+       data >0000,>007c,>007c,>0000
+pat222:
+       data >0020,>1008,>0408,>1020
+pat223:
+       data >0038,>4404,>0810,>0010
+pat224:
+       data >0038,>445c,>545c,>4038
+pat225:
+       data >0038,>4444,>7c44,>4444
+pat226:
+       data >0078,>2424,>3824,>2478
+pat227:
+       data >0038,>4440,>4040,>4438
+pat228:
+       data >0078,>2424,>2424,>2478
+pat229:
+       data >007c,>4040,>7840,>407c
+pat230:
+       data >007c,>4040,>7840,>4040
+pat231:
+       data >003c,>4040,>5c44,>4438
+pat232:
+       data >0044,>4444,>7c44,>4444
+pat233:
+       data >0038,>1010,>1010,>1038
+pat234:
+       data >0004,>0404,>0404,>4438
+pat235:
+       data >0044,>4850,>6050,>4844
+pat236:
+       data >0040,>4040,>4040,>407c
+pat237:
+       data >0044,>6c54,>5444,>4444
+pat238:
+       data >0044,>6464,>544c,>4c44
+pat239:
+       data >007c,>4444,>4444,>447c
+pat240:
+       data >0078,>4444,>7840,>4040
+pat241:
+       data >0038,>4444,>4454,>4834
+pat242:
+       data >0078,>4444,>7850,>4844
+pat243:
+       data >0038,>4440,>3804,>4438
+pat244:
+       data >007c,>1010,>1010,>1010
+pat245:
+       data >0044,>4444,>4444,>4438
+pat246:
+       data >0044,>4444,>2828,>1010
+pat247:
+       data >0044,>4444,>5454,>5428
+pat248:
+       data >0044,>4428,>1028,>4444
+pat249:
+       data >0044,>4428,>1010,>1010
+pat250:
+       data >007c,>0408,>1020,>407c
+pat251:
+       data >0038,>2020,>2020,>2038
+pat252:
+       data >0000,>4020,>1008,>0400
+pat253:
+       data >0038,>0808,>0808,>0838
+pat254:
+       data >0000,>1028,>4400,>0000
+pat255:
+       data >0000,>0000,>0000,>007c
+spr0:
+       data >071a,>356e,>5fae,>d5aa
+       data >d5aa,>d56a,>4420,>1807
+       data >e0b8,>54a2,>52a9,>51a1
+       data >51a1,>4182,>060c,>18e0
+spr1:
+       data >071f,>3f7f,>7fff,>ffff
+       data >ffff,>ff7f,>7f3f,>1f07
+       data >e0f8,>fcfe,>feff,>ffff
+       data >ffff,>fffe,>fefc,>f8e0
+spr2:
+       data >0003,>0d1a,>372f,>576a
+       data >556a,>352a,>100c,>0300
+       data >00c0,>70a8,>54a4,>52a2
+       data >42a2,>4404,>0830,>c000
+spr3:
+       data >0003,>0f1f,>3f3f,>7f7f
+       data >7f7f,>3f3f,>1f0f,>0300
+       data >00c0,>f0f8,>fcfc,>fefe
+       data >fefe,>fcfc,>f8f0,>c000
+spr4:
+       data >0000,>030e,>151a,>372a
+       data >352a,>1510,>0c03,>0000
+       data >0000,>c0b0,>48a8,>44a4
+       data >4484,>0808,>30c0,>0000
+spr5:
+       data >0000,>030f,>1f1f,>3f3f
+       data >3f3f,>1f1f,>0f03,>0000
+       data >0000,>c0f0,>f8f8,>fcfc
+       data >fcfc,>f8f8,>f0c0,>0000
+spr6:
+       data >0000,>0003,>0d0a,>171a
+       data >151a,>0d0c,>0300,>0000
+       data >0000,>00c0,>70b0,>48a8
+       data >4888,>1030,>c000,>0000
+spr7:
+       data >0000,>0003,>0f0f,>1f1f
+       data >1f1f,>0f0f,>0300,>0000
+       data >0000,>00c0,>f0f0,>f8f8
+       data >f8f8,>f0f0,>c000,>0000
+spr8:
+       data >0000,>0000,>0306,>0f0a
+       data >0d0a,>0403,>0000,>0000
+       data >0000,>0000,>c0a0,>5090
+       data >5090,>20c0,>0000,>0000
+spr9:
+       data >0000,>0000,>0307,>0f0f
+       data >0f0f,>0703,>0000,>0000
+       data >0000,>0000,>c0e0,>f0f0
+       data >f0f0,>e0c0,>0000,>0000
+spr10:
+       data >0000,>0000,>0003,>0706
+       data >0506,>0300,>0000,>0000
+       data >0000,>0000,>00c0,>60a0
+       data >2020,>c000,>0000,>0000
+spr11:
+       data >0000,>0000,>0003,>0707
+       data >0707,>0300,>0000,>0000
+       data >0000,>0000,>00c0,>e0e0
+       data >e0e0,>c000,>0000,>0000
+spr12:
+       data >0000,>0000,>0200,>040e
+       data >0400,>0002,>0000,>0000
+       data >0000,>0000,>2070,>2080
+       data >1040,>e040,>0000,>0000
+spr13:
+       data >0000,>0004,>0e04,>0100
+       data >1207,>0200,>0800,>0000
+       data >0000,>0008,>40e0,>f0e4
+       data >4000,>1038,>1000,>0000
+spr14:
+       data >0010,>3810,>040e,>1f0e
+       data >4401,>0008,>1c08,>0000
+       data >0040,>e040,>042e,>0400
+       data >1038,>7c38,>1080,>0000
+spr15:
+       data >040e,>1f4e,>0420,>7022
+       data >070f,>9f0f,>2772,>2008
+       data >4000,>2470,>240e,>9f0e
+       data >0490,>c080,>081c,>4800
+spr16:
+       data >0001,>2111,>0905,>03ff
+       data >0305,>0911,>2101,>0100
+       data >0000,>0810,>2040,>80fe
+       data >8040,>2010,>0800,>0000
+spr17:
+       data >0000,>0007,>0810,>1010
+       data >1010,>1000,>1010,>0010
+       data >0000,>00ed,>0000,>0000
+       data >0000,>0000,>0000,>0000
+spr18:
+       data >0000,>00f7,>0000,>0000
+       data >0000,>0000,>0000,>0000
+       data >0000,>0064,>0000,>0000
+       data >0000,>0000,>0000,>0000
+spr19:
+       data >0000,>00b7,>0000,>0000
+       data >0000,>0000,>0000,>0000
+       data >0000,>00e0,>1008,>0808
+       data >0808,>0800,>0808,>0008
+scrmap:
+       data >b8b8,>b8b8,>b8b8,>b8b8
+       data >bfb8,>bf01,>0820,>3031
+       data >5051,>6078,>88bf,>b8b8
+       data >b8b8,>bfb8,>b8b8,>b8b8
+       data >b8bf,>b8b8,>b8b8,>bfb8
+       data >b8b8,>0506,>1426,>3931
+       data >a04a,>6674,>8b8c,>b8b8
+       data >bfb8,>b8b8,>b8b8,>bfb8
+       data >b8b8,>b8b8,>bfb8,>b8b8
+       data >b802,>0309,>2122,>3231
+       data >5052,>6162,>7989,>8ab8
+       data >b8b8,>b8b8,>bfb8,>b8b8
+       data >b8b8,>bfb8,>b8b8,>b8bf
+       data >0007,>1516,>2724,>3a31
+       data >a04b,>5467,>7576,>8db8
+       data >bfb8,>b8b8,>b8b8,>b8b8
+       data >b8b8,>b8b8,>b8b8,>b8b8
+       data >0190,>0a0b,>2398,>3331
+       data >5053,>5463,>a87a,>7b88
+       data >b8b8,>bfb8,>b8b8,>bfb8
+       data >bfb8,>b8bf,>b8bf,>b805
+       data >0617,>1828,>293b,>3c31
+       data >504c,>4d68,>6977,>808b
+       data >8cb8,>b8b8,>b8b8,>b8b8
+       data >b8b8,>b8b8,>b8b8,>0203
+       data >040c,>0b25,>2434,>3131
+       data >50a0,>5554,>65a8,>7c7b
+       data >898a,>b8b8,>b8bf,>b8b8
+       data >b8b8,>bfb8,>b800,>0704
+       data >1913,>0b2a,>243d,>3131
+       data >a050,>4e54,>6a64,>7281
+       data >7b8d,>bfb8,>b8b8,>b8bf
+       data >b8b8,>b8b8,>bf01,>0490
+       data >0d0b,>2098,>2435,>3131
+       data >5050,>5654,>5460,>647d
+       data >7b7b,>88b8,>bfb8,>b8b8
+       data >b8b8,>b8b8,>0506,>041a
+       data >0b0b,>2624,>243e,>3131
+       data >5050,>4f54,>5466,>a864
+       data >827b,>8b8c,>b8b8,>b8b8
+       data >b8bf,>b802,>0390,>0e0f
+       data >0b21,>2224,>2436,>3131
+       data >50a0,>5754,>5461,>6264
+       data >7e7f,>7b89,>8ab8,>bfb8
+       data >b8b8,>0007,>0404,>1b0b
+       data >0b27,>2424,>3f31,>3131
+       data >5050,>5058,>5454,>6764
+       data >a883,>7b7b,>8db8,>b8b8
+       data >b8b8,>0104,>0410,>110b
+       data >0b23,>2498,>3731,>3131
+       data >5050,>5048,>5454,>6364
+       data >6470,>717b,>7b88,>b8b8
+       data >bf05,>0604,>901c,>0b0b
+       data >2829,>2424,>4031,>3131
+       data >a050,>5059,>5454,>6869
+       data >a864,>847b,>7b8b,>8cbf
+       data >0203,>9004,>1213,>0b0b
+       data >2598,>2424,>3831,>3131
+       data >5050,>5049,>5454,>5465
+       data >6464,>7273,>7b7b,>898a
+       data >0704,>0404,>1d0b,>0b0b
+       data >2a24,>2424,>4131,>3131
+       data >5050,>a05a,>5454,>546a
+       data >6464,>a885,>7b7b,>7b8d
+       data >b9ba,>baba,>baba,>baba
+       data >baba,>baba,>baba,>baba
+       data >baba,>baba,>baba,>baba
+       data >baba,>baba,>baba,>babb
+       data >bdc0,>c0b1,>b0b0,>b0b0
+       data >c0b1,>b2c0,>b1b0,>c0c0
+       data >b1b0,>b0b2,>c0b1,>b0b0
+       data >b3c0,>ece5,>f6e5,>ecbd
+       data >bdc0,>c0b0,>c0c0,>c0b0
+       data >b1b3,>b4b5,>b3b0,>c0c0
+       data >b0c0,>b0b4,>b5b3,>c0c0
+       data >c0c0,>c0c0,>c0c0,>d1bd
+       data >bdc0,>c0b4,>b0b0,>b2b0
+       data >b6c0,>c0b0,>c0b0,>c0c0
+       data >b0b0,>b0c0,>b0c0,>c0c0
+       data >c0c0,>ece9,>f6e5,>f3bd
+       data >bdc0,>c0c0,>c0c0,>b0b0
+       data >b4b2,>c0b0,>c0b0,>b1b2
+       data >b0c0,>b0c0,>b0c0,>c0c0
+       data >c0c0,>c0c0,>c0c0,>d3bd
+       data >bdb4,>b0b0,>b0b0,>b3b0
+       data >c0b4,>c0b0,>c0b0,>b3b4
+       data >b0c0,>b0c0,>b0c0,>c0c0
+       data >c0c0,>f3e3,>eff2,>e5bd
+       data >bdc0,>c0e2,>f9c0,>f2e1
+       data >f3ed,>f5f3,>c0ed,>eff5
+       data >f3f4,>e7e1,>e1f2,>e4c0
+       data >c0c0,>c0c0,>c0c0,>d0bd
+       data >bcba,>baba,>baba,>baba
+       data >baba,>baba,>baba,>baba
+       data >baba,>baba,>baba,>baba
+       data >baba,>baba,>baba,>babe
+sl0:
+       byte 127,0,68,15
+       byte 127,16,72,15
+       byte 127,192,64,15
+       byte 127,240,76,15
